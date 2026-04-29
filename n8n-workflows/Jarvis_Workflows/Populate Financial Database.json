@@ -178,7 +178,7 @@
                         {
                             "id": "85e8b9c0-3518-4858-bb12-997d7816a533",
                             "name": "bank_list",
-                            "value": "={{\n  [\n    {\n      \"bank_name\": \"Wells Fargo\",\n      \"access_token\": $env.PLAID_ACTK_WF\n    },\n    {\n      \"bank_name\": \"Discover\",\n      \"access_token\": $env.PLAID_ACTK_DISCOVER\n    },\n    {\n      \"bank_name\": \"Robinhood\",\n      \"access_token\": $env.PLAID_ACTK_ROBINHOOD\n    }\n  ]\n}}",
+                            "value": "={{\n  [\n    {\n      \"bank_name\": \"Bank A\",\n      \"access_token\": $env.PLAID_ACTK_BANK_A\n    },\n    {\n      \"bank_name\": \"Bank B\",\n      \"access_token\": $env.PLAID_ACTK_BANK_B\n    },\n    {\n      \"bank_name\": \"Bank C\",\n      \"access_token\": $env.PLAID_ACTK_BANK_C\n    }\n  ]\n}}",
                             "type": "object"
                         }
                     ]
