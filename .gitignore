@@ -1,0 +1,24 @@
+# Environment variables
+.env
+**/.env
+.env.*
+!.env-example
+
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+
+# N8N Workflows
+n8n-workflows/Jarvis_Workflows/leak_report.txt
+n8n-workflows/Jarvis_Workflows/leakscanner.py
+n8n-workflows/Jarvis_Workflows/filesplitter.py
+n8n-workflows/jarvis_master.json
+n8n-workflows/.antigravityignore
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

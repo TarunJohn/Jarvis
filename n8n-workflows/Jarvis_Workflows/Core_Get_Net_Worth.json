@@ -1,0 +1,141 @@
+{
+    "updatedAt": "2026-04-27T17:34:57.321Z",
+    "createdAt": "2026-04-27T12:50:30.376Z",
+    "id": "mo6RzrOampDsSZuC",
+    "name": "Core_Get_Net_Worth",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+        {
+            "parameters": {},
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                -48,
+                -80
+            ],
+            "id": "b8f220b8-836f-4e15-b7f6-e9f1db7b2c48",
+            "name": "When clicking \u2018Execute workflow\u2019"
+        },
+        {
+            "parameters": {
+                "operation": "executeQuery",
+                "query": "SELECT account_type, current_balance\nFROM accounts;",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.postgres",
+            "typeVersion": 2.6,
+            "position": [
+                272,
+                32
+            ],
+            "id": "775727f8-b159-49e8-a8f4-1c152a353399",
+            "name": "Execute a SQL query",
+            "credentials": {
+                "postgres": {
+                    "id": "ID HERE",
+                    "name": "Account ID"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "jsCode": "const items = $input.all();\n\nlet cash = 0;\nlet investments = 0;\nlet debt = 0;\n\nfor (const item of items) {\n  const acc = item.json;\n  const val = parseFloat(acc.current_balance);\n\n  // Group assets vs liabilities intelligently\n  if (acc.account_type === 'depository') {\n    cash += val;\n  } else if (acc.account_type === 'investment') {\n    investments += val;\n  } else if (acc.account_type === 'credit' || acc.account_type === 'loan') {\n    debt += val;\n  }\n}\n\n// The new Bottom Line\nconst totalAssets = cash + investments;\nconst netWorth = totalAssets - debt;\n\nreturn {\n  json: {\n    status: \"success\",\n    timestamp: new Date().toISOString(),\n    calculations: {\n      liquid_cash: cash.toFixed(2),\n      invested_capital: investments.toFixed(2),\n      total_assets: totalAssets.toFixed(2),\n      total_liabilities: debt.toFixed(2),\n      net_worth: netWorth.toFixed(2)\n    },\n    meta: {\n      is_positive: netWorth > 0,\n      debt_to_asset_ratio: totalAssets > 0 ? (debt / totalAssets).toFixed(2) : \"Infinity\"\n    }\n  }\n};"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                480,
+                32
+            ],
+            "id": "23bb1f3c-cdb3-4e9a-8924-fd9f5d9c2746",
+            "name": "Code in JavaScript"
+        },
+        {
+            "parameters": {
+                "inputSource": "passthrough"
+            },
+            "type": "n8n-nodes-base.executeWorkflowTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                -48,
+                144
+            ],
+            "id": "dd0026e3-6c72-450e-b4a6-39242a086b2a",
+            "name": "When Executed by Another Workflow"
+        }
+    ],
+    "connections": {
+        "When clicking \u2018Execute workflow\u2019": {
+            "main": [
+                [
+                    {
+                        "node": "Execute a SQL query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Execute a SQL query": {
+            "main": [
+                [
+                    {
+                        "node": "Code in JavaScript",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "When Executed by Another Workflow": {
+            "main": [
+                [
+                    {
+                        "node": "Execute a SQL query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1",
+        "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": {
+        "templateCredsSetupCompleted": true
+    },
+    "pinData": {},
+    "versionId": "845104e1-9130-4a0c-a0c3-24eb9b17778a",
+    "activeVersionId": "845104e1-9130-4a0c-a0c3-24eb9b17778a",
+    "versionCounter": 33,
+    "triggerCount": 0,
+    "tags": [],
+    "shared": [
+        {
+            "updatedAt": "2026-04-27T12:50:30.379Z",
+            "createdAt": "2026-04-27T12:50:30.379Z",
+            "role": "workflow:owner",
+            "workflowId": "mo6RzrOampDsSZuC",
+            "projectId": "ldYs7LxTO8hhvqmF",
+            "project": {
+                "updatedAt": "2026-04-17T13:27:08.221Z",
+                "createdAt": "2026-04-17T13:26:32.560Z",
+                "id": "ldYs7LxTO8hhvqmF",
+                "name": "NAME LASTNAME",
+                "type": "personal",
+                "icon": null,
+                "description": null,
+                "creatorId": "6b7af6e8-b73a-4983-8b38-e71d263567ed"
+            }
+        }
+    ],
+    "versionMetadata": {
+        "name": "Version 845104e1",
+        "description": ""
+    }
+}

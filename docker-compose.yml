@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: n8n
+    restart: always
+    ports:
+      - "5678:5678"
+    environment:
+      # --- Your Plaid Master Keys ---
+      # Whitelist the PLAID_ prefix so n8n's UI can read it
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_ENV_CUSTOM_PREFIX=PLAID_
+
+      # Pull the actual tokens from the hidden .env file into the container
+      - PLAID_ACTK_WF=${PLAID_ACTK_WF}
+      - PLAID_ACTK_DISCOVER=${PLAID_ACTK_DISCOVER}
+      - PLAID_ACTK_ROBINHOOD=${PLAID_ACTK_ROBINHOOD}
+      - PLAID_CLIENT_ID=${PLAID_CLIENT_ID}
+      - PLAID_SECRET=${PLAID_SECRET}
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  postgres:
+    image: postgres:16
+    container_name: jarvis_db
+    restart: always
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+volumes:
+  n8n_data:
+    external: true # This tells Docker to use your existing n8n data instead of making a new one
+  pg_data:

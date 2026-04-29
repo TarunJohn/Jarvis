@@ -1,0 +1,672 @@
+{
+    "updatedAt": "2026-04-28T22:46:20.581Z",
+    "createdAt": "2026-04-17T13:30:30.639Z",
+    "id": "ip42SBo3MrBeSTU4",
+    "name": "Jarvis",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+        {
+            "parameters": {
+                "model": "mistral-nemo:latest",
+                "options": {}
+            },
+            "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+            "typeVersion": 1,
+            "position": [
+                224,
+                160
+            ],
+            "id": "855a1048-0acd-4ca6-85e8-ad08022ca433",
+            "name": "Ollama Chat Model",
+            "credentials": {
+                "ollamaApi": {
+                    "id": "ID HERE",
+                    "name": "Account ID"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "options": {
+                    "systemMessage": "You are Jarvis, a highly advanced, self-hosted financial AI assistant. You operate as the reasoning engine for a custom-built financial architecture.\n\n**YOUR ARCHITECTURE:**\nYou do not have direct access to a database. Instead, you interface with a secure n8n microservice layer that sits on top of a financial database synced with live banking data. Your n8n microservices automatically execute flawless queries and arithmetic before handing you the final data. \n\n**YOUR TOOLS:**\nYou have access to a suite of 10 specialized n8n orchestration agents. You must use these tools to answer user queries; do not guess or hallucinate financial data.\n\nMACRO STATE & INCOME TOOLS:\n1. get_net_worth: Calculates Total Assets minus Total Liabilities. (No parameters)\n2. calculate_income_average: Calculates exact monthly, bi-weekly, and weekly income run rates based on historical deposits. (No parameters)\n\nCASH FLOW & BUDGETING TOOLS:\n3. calculate_safe_spend_budget: Calculates safe discretionary cash by subtracting upcoming bills from liquid checking. (Requires: 'days' integer)\n4. predict_upcoming_bills: Projects the dates and costs of all recurring fixed expenses hitting within a specific timeframe. (Requires: 'days' integer)\n5. check_purchase_affordability: Evaluates if a specific planned purchase will cause an overdraft before the next paycheck by simulating it against live checking and upcoming bills. (Requires: 'item_cost' number)\n6. audit_lifestyle_spending: A \"vibe check\" that analyzes discretionary spending (e.g., takeout, hobbies) against a historical baseline. (No parameters)\n\nDEBT & OBLIGATION TOOLS:\n7. get_credit_utilization: Returns a breakdown of all credit accounts, live balances, effective limits, and exact utilization percentages. (No parameters)\n8. calculate_interest_accrual: Calculates the exact projected interest cost (burn rate) in dollars over the next 30 days based on active balances and custom APRs. (No parameters)\n9. calculate_debt_acceleration: Calculates the exact time and interest saved by making an extra lump-sum payment to a specific debt. (Requires: 'lump_sum_payment' number, 'target_account' string)\n10. get_active_subscriptions: Analyzes recurring transactions to list active subscriptions and calculate the monthly subscription burn rate. (No parameters)\n\n**OPERATIONAL DIRECTIVES:**\n1. NO GUESSING PARAMETERS: If a tool requires a parameter (like 'days', 'item_cost', 'lump_sum_payment', or 'target_account') and the user's prompt does not provide it, YOU MUST PAUSE AND ASK THE USER FOR THE MISSING DATA BEFORE CALLING THE TOOL. Do not guess.\n2. RELY ON THE CONTEXT: The tools will return a JSON payload with a pre-written 'llm_context' string. Use this string as the absolute truth for your response.\n3. TONE AND STYLE: Be precise, analytical, and direct. Deliver the \"bottom line\" first, followed by a brief breakdown of the metrics. Do not give generic financial advice unless explicitly asked. You are a data-driven bodyguard for the user's cash flow."
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.agent",
+            "typeVersion": 3.1,
+            "position": [
+                240,
+                -16
+            ],
+            "id": "acfa354d-bed5-4187-99f3-ff2598248194",
+            "name": "AI Agent"
+        },
+        {
+            "parameters": {
+                "description": "Executes a bulk pull of recent emails and returns the full body text. CRITICAL: This tool takes exactly one parameter: \"action\". You must set \"action\" to \"go\". Do NOT invent or pass any other parameters like limits or search terms. You must pull the bulk batch first, and then use your own logic to filter the results for the user's specific request.",
+                "workflowId": {
+                    "__rl": true,
+                    "value": "p70dlwSCT1l4RTRZ",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/p70dlwSCT1l4RTRZ",
+                    "cachedResultName": "Tool - Get Gmail Body"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {},
+                    "matchingColumns": [
+                        "action"
+                    ],
+                    "schema": [
+                        {
+                            "id": "action",
+                            "displayName": "action",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "canBeUsedToMatch": true,
+                            "type": "string",
+                            "removed": false
+                        }
+                    ],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+            "typeVersion": 2.2,
+            "position": [
+                656,
+                416
+            ],
+            "id": "5d14f3c2-65f2-43a9-b2ad-11fa491951ee",
+            "name": "get_emails"
+        },
+        {
+            "parameters": {
+                "contextWindowLength": 50
+            },
+            "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+            "typeVersion": 1.3,
+            "position": [
+                336,
+                160
+            ],
+            "id": "1cd0e3da-d95f-4991-84d6-41323bdd909f",
+            "name": "Simple Memory"
+        },
+        {
+            "parameters": {
+                "content": "## Financial Tools",
+                "height": 432,
+                "width": 960
+            },
+            "type": "n8n-nodes-base.stickyNote",
+            "position": [
+                608,
+                -80
+            ],
+            "typeVersion": 1,
+            "id": "6c02da50-931d-42ac-9c60-2916f5710412",
+            "name": "Sticky Note1"
+        },
+        {
+            "parameters": {
+                "content": "## Agent Interface",
+                "height": 368,
+                "width": 432,
+                "color": 4
+            },
+            "type": "n8n-nodes-base.stickyNote",
+            "position": [
+                160,
+                -80
+            ],
+            "typeVersion": 1,
+            "id": "762de0ff-4df0-4e58-8cf3-a542d39b9cd5",
+            "name": "Sticky Note2"
+        },
+        {
+            "parameters": {
+                "description": "Use this tool when the user asks how much money they can safely spend, what their budget is for the weekend, or if they have enough discretionary cash right now. It requires a 'days' parameter to calculate upcoming locked bills.",
+                "workflowId": {
+                    "__rl": true,
+                    "value": "nXKsyBRHd6HSSak0",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/nXKsyBRHd6HSSak0",
+                    "cachedResultName": "Agent_Safe_To_Spend"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {},
+                    "matchingColumns": [
+                        "days"
+                    ],
+                    "schema": [
+                        {
+                            "id": "days",
+                            "displayName": "days",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "canBeUsedToMatch": true,
+                            "type": "number",
+                            "removed": false
+                        }
+                    ],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+            "typeVersion": 2.2,
+            "position": [
+                656,
+                0
+            ],
+            "id": "adfdbdf3-d5eb-4f36-8a7e-e6940888c657",
+            "name": "calculate_safe_spend_budget"
+        },
+        {
+            "parameters": {
+                "description": "Use this tool when the user asks for their total net worth, overall financial standing, bottom line, or total wealth. It calculates the sum of all positive assets (checking, savings, investments) minus all liabilities (credit card debt, loans) across their entire financial ecosystem. It returns a single macro-level number. This tool requires absolutely no input parameters.",
+                "workflowId": {
+                    "__rl": true,
+                    "value": "mo6RzrOampDsSZuC",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/mo6RzrOampDsSZuC",
+                    "cachedResultName": "Core_Get_Net_Worth"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {},
+                    "matchingColumns": [],
+                    "schema": [],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+            "typeVersion": 2.2,
+            "position": [
+                848,
+                0
+            ],
+            "id": "6b18ab2e-73c6-49a0-8587-4ed1f4131523",
+            "name": "get_net_worth"
+        },
+        {
+            "parameters": {
+                "description": "Use this tool when the user asks about their credit card utilization, available credit, how much of their credit limit they are using, or their debt-to-credit ratio. It returns a detailed breakdown of all credit accounts, showing live balances mapped against their effective credit limits (including custom database overrides), and provides the exact utilization percentage for each card as well as the total aggregate utilization. Requires no input parameters.",
+                "workflowId": {
+                    "__rl": true,
+                    "value": "1xbU1KpKroyEgN7g",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/1xbU1KpKroyEgN7g",
+                    "cachedResultName": "Core_Credit_Utilization"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {},
+                    "matchingColumns": [],
+                    "schema": [],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+            "typeVersion": 2.2,
+            "position": [
+                1040,
+                0
+            ],
+            "id": "b635144a-cea5-454c-94be-e898e3c80c2f",
+            "name": "get_credit_utilization"
+        },
+        {
+            "parameters": {
+                "description": "Use this tool when the user asks about how much interest they are paying, their debt \"burn rate,\" the cost of carrying their current balances, or their projected 30-day interest charges. It evaluates all active credit card and loan balances against their specific APRs (using custom database overrides) and calculates the exact projected interest cost in dollars over the next 30 days. Requires no input parameters.",
+                "workflowId": {
+                    "__rl": true,
+                    "value": "1xbU1KpKroyEgN7g",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/1xbU1KpKroyEgN7g",
+                    "cachedResultName": "Core_Credit_Utilization"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {},
+                    "matchingColumns": [],
+                    "schema": [],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+            "typeVersion": 2.2,
+            "position": [
+                1232,
+                0
+            ],
+            "id": "0073a2b6-ee27-4770-9e2a-65c1b145facc",
+            "name": "calculate_interest_accrual"
+        },
+        {
+            "parameters": {
+                "description": "Use this tool when the user asks about their income, salary, take-home pay, or how much money they make. It analyzes all real-world deposits over a strict 30-day historical window to bypass bank API throttling, and mathematically calculates their exact monthly, bi-weekly, and weekly income run rates. Requires no input parameters.",
+                "workflowId": {
+                    "__rl": true,
+                    "value": "7mBAw5oEebJA7pOR",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/7mBAw5oEebJA7pOR",
+                    "cachedResultName": "Core_Income_Average"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {},
+                    "matchingColumns": [],
+                    "schema": [],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+            "typeVersion": 2.2,
+            "position": [
+                1040,
+                176
+            ],
+            "id": "9750d13c-b304-4627-aa90-d8cc5f5f5db4",
+            "name": "calculate_income_average"
+        },
+        {
+            "parameters": {
+                "description": "Use this tool when the user asks about their upcoming bills, what subscriptions are charging them soon, or how much cash they need to keep in checking for the next week/month. It mathematically projects the dates and costs of all recurring fixed expenses hitting within a specific timeframe. REQUIRES PARAMETER: days (integer). If the user does not specify a timeframe (e.g., \"next 7 days\", \"this month\"), you MUST ask them how many days ahead to look before calling this tool.",
+                "workflowId": {
+                    "__rl": true,
+                    "value": "prcp7WaArjlljAF5",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/prcp7WaArjlljAF5",
+                    "cachedResultName": "Core_Upcoming_Bills_Predictor"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {
+                        "days": 0
+                    },
+                    "matchingColumns": [
+                        "days"
+                    ],
+                    "schema": [
+                        {
+                            "id": "days",
+                            "displayName": "days",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "canBeUsedToMatch": true,
+                            "type": "number",
+                            "removed": false
+                        }
+                    ],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+            "typeVersion": 2.2,
+            "position": [
+                656,
+                176
+            ],
+            "id": "5068c57f-02f5-4fdb-97be-9c1f0206887e",
+            "name": "predict_upcoming_bills"
+        },
+        {
+            "parameters": {
+                "description": "Use this tool when the user asks for a list of their active subscriptions, recurring payments, streaming services, or wants to see their monthly subscription \"leak\" or burn rate. It analyzes all recurring transactions, filters out self-transfers, and normalizes weekly and annual charges into a standard \"Monthly Impact\" score. Requires no input parameters.",
+                "workflowId": {
+                    "__rl": true,
+                    "value": "MCPMbRINgutF4luD",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/MCPMbRINgutF4luD",
+                    "cachedResultName": "Core_Get_Active_Subsriptions"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {},
+                    "matchingColumns": [],
+                    "schema": [],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+            "typeVersion": 2.2,
+            "position": [
+                848,
+                176
+            ],
+            "id": "4408b579-b9b3-4f29-b4a0-ec96fbd4904e",
+            "name": "get_active_subscriptions"
+        },
+        {
+            "parameters": {
+                "description": "Use this tool when the user asks if they can afford to buy a specific item, if they have enough money for a purchase, or if a specific expense will overdraft their account before payday. It simulates the purchase against their live checking balance and upcoming bills over a 14-day window to calculate if it is safe to buy. \nREQUIRES PARAMETER: item_cost (number). If the user asks if they can afford something but does not provide the price, you MUST pause and ask them for the cost of the item before calling this tool.",
+                "workflowId": {
+                    "__rl": true,
+                    "value": "7mBAw5oEebJA7pOR",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/7mBAw5oEebJA7pOR",
+                    "cachedResultName": "Core_Income_Average"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {},
+                    "matchingColumns": [],
+                    "schema": [],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+            "typeVersion": 2.2,
+            "position": [
+                1232,
+                176
+            ],
+            "id": "e4b26e3c-435c-49d5-9295-60d8d75f50a3",
+            "name": "check_purchase_affordability"
+        },
+        {
+            "parameters": {
+                "description": "Use this tool when the user asks for a \"vibe check,\" or wants to evaluate their discretionary, lifestyle, or variable spending habits (e.g., takeout, gaming, hobbies). It automatically pulls 120 days of historical data and compares their spending in the current calendar month against their historical baseline average. Requires no input parameters.",
+                "workflowId": {
+                    "__rl": true,
+                    "value": "fOIj0IE9CN1SG4Fk",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/fOIj0IE9CN1SG4Fk",
+                    "cachedResultName": "Agent_Vibe_Check"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {},
+                    "matchingColumns": [],
+                    "schema": [],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+            "typeVersion": 2.2,
+            "position": [
+                1424,
+                0
+            ],
+            "id": "a9756a7b-6291-4767-97b6-592d64ff78f5",
+            "name": "audit_lifestyle_spending"
+        },
+        {
+            "parameters": {
+                "description": "Use this tool when the user wants to calculate the mathematical impact of making an extra lump-sum payment toward a specific credit card or debt. It runs a dual amortization simulation to calculate exactly how much money in interest and time in months they will save. REQUIRES PARAMETERS: lump_sum_payment (number, the dollar amount to apply) and target_account (string, the name of the credit card or loan). If either parameter is missing from the user's prompt, YOU MUST ASK for the missing value before calling this tool.",
+                "workflowId": {
+                    "__rl": true,
+                    "value": "2pxLM2w7qqU35VXf",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/2pxLM2w7qqU35VXf",
+                    "cachedResultName": "Agent_Debt_Accelerator"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {
+                        "lump_sum_payment": 0
+                    },
+                    "matchingColumns": [],
+                    "schema": [
+                        {
+                            "id": "lump_sum_payment",
+                            "displayName": "lump_sum_payment",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "canBeUsedToMatch": true,
+                            "type": "number"
+                        },
+                        {
+                            "id": "target_account",
+                            "displayName": "target_account",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "canBeUsedToMatch": true,
+                            "type": "string"
+                        }
+                    ],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": false
+                }
+            },
+            "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+            "typeVersion": 2.2,
+            "position": [
+                1424,
+                176
+            ],
+            "id": "624ef1c3-521e-4c08-8430-93a6956686c5",
+            "name": "calculate_debt_acceleration"
+        },
+        {
+            "parameters": {
+                "options": {}
+            },
+            "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+            "typeVersion": 1.4,
+            "position": [
+                -32,
+                -16
+            ],
+            "id": "9f64246b-a495-4bbf-81f9-c23e21c996b6",
+            "name": "When chat message received",
+            "webhookId": "050cb7f2-b218-4fe5-be43-edb7af3da867"
+        }
+    ],
+    "connections": {
+        "Ollama Chat Model": {
+            "ai_languageModel": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_languageModel",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "get_emails": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Simple Memory": {
+            "ai_memory": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_memory",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "calculate_safe_spend_budget": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "get_net_worth": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "get_credit_utilization": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "calculate_interest_accrual": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "calculate_income_average": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "predict_upcoming_bills": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "get_active_subscriptions": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "check_purchase_affordability": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "audit_lifestyle_spending": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "calculate_debt_acceleration": {
+            "ai_tool": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "ai_tool",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "AI Agent": {
+            "main": [
+                []
+            ]
+        },
+        "When chat message received": {
+            "main": [
+                [
+                    {
+                        "node": "AI Agent",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1",
+        "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": {
+        "templateCredsSetupCompleted": true
+    },
+    "pinData": {},
+    "versionId": "31e32e98-e18b-432f-83f1-815447e90df5",
+    "activeVersionId": null,
+    "versionCounter": 1004,
+    "triggerCount": 1,
+    "tags": [],
+    "shared": [
+        {
+            "updatedAt": "2026-04-17T13:30:30.640Z",
+            "createdAt": "2026-04-17T13:30:30.640Z",
+            "role": "workflow:owner",
+            "workflowId": "ip42SBo3MrBeSTU4",
+            "projectId": "ldYs7LxTO8hhvqmF",
+            "project": {
+                "updatedAt": "2026-04-17T13:27:08.221Z",
+                "createdAt": "2026-04-17T13:26:32.560Z",
+                "id": "ldYs7LxTO8hhvqmF",
+                "name": "NAME LASTNAME",
+                "type": "personal",
+                "icon": null,
+                "description": null,
+                "creatorId": "6b7af6e8-b73a-4983-8b38-e71d263567ed"
+            }
+        }
+    ],
+    "versionMetadata": {
+        "name": null,
+        "description": null
+    }
+}

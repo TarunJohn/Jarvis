@@ -1,0 +1,148 @@
+{
+    "updatedAt": "2026-04-28T16:59:02.928Z",
+    "createdAt": "2026-04-27T14:53:23.062Z",
+    "id": "prcp7WaArjlljAF5",
+    "name": "Core_Upcoming_Bills_Predictor",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+        {
+            "parameters": {},
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                -112,
+                -96
+            ],
+            "id": "9f71e760-dd7f-47e3-a2ab-a7369f0c292f",
+            "name": "When clicking \u2018Execute workflow\u2019"
+        },
+        {
+            "parameters": {
+                "operation": "executeQuery",
+                "query": "SELECT \n    s.merchant_name, \n    s.last_amount AS amount, \n    s.frequency,\n    -- Pulls the absolute latest date this specific vendor charged you\n    MAX(t.date) as last_observed_date\nFROM recurring_streams s\n-- The LEFT JOIN ensures we don't lose streams without history\n-- The ILIKE performs the fuzzy match between the two tables\nLEFT JOIN transactions t ON t.vendor ILIKE '%' || s.merchant_name || '%'\nWHERE s.is_active = true\nGROUP BY s.merchant_name, s.last_amount, s.frequency;",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.postgres",
+            "typeVersion": 2.6,
+            "position": [
+                208,
+                0
+            ],
+            "id": "de68e29e-bf7c-45f3-a7fc-e3a64f3a12af",
+            "name": "Execute a SQL query",
+            "credentials": {
+                "postgres": {
+                    "id": "ID HERE",
+                    "name": "Account ID"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "jsCode": "const items = $input.all();\n\n// 1. DYNAMIC TIMEFRAME: Try to grab '?days=' from the Webhook.\nlet rawDays;\ntry {\n  rawDays = $('Webhook').first().json.query.days;\n} catch (e) {}\n\n// 2. THE FORCE-PROMPT TRAP\n// If Ollama calls this webhook without specifying the days, n8n bounces it back\n// with direct instructions telling the AI to ask you for the number.\nif (!rawDays) {\n  return {\n    json: {\n      status: \"input_required\",\n      llm_instruction: \"CRITICAL: You are missing the 'days' parameter. Turn to the user and ask them exactly how many days ahead they want to look for upcoming bills. Do NOT guess. Once they answer, call this webhook again with the correct '?days=' parameter.\"\n    }\n  };\n}\n\n// If we pass the trap, convert it to an integer and proceed\nconst daysAhead = parseInt(rawDays, 10);\n\n// 3. THE IGNORE LIST\nconst IGNORE_LIST = ['null', 'transfer', 'deposit', 'savings', 'withdrawal', 'payment', 'credit card', 'venmo', 'zelle'];\nconst today = new Date();\ntoday.setHours(0, 0, 0, 0);\n\nconst targetDate = new Date(today);\ntargetDate.setDate(targetDate.getDate() + daysAhead);\n\nlet totalUpcomingCost = 0;\nconst upcomingBills = [];\n\nfor (const item of items) {\n  const sub = item.json;\n  const merchant = (sub.merchant_name || '').trim();\n  if (!merchant || IGNORE_LIST.some(k => merchant.toLowerCase().includes(k))) continue;\n\n  let lastDate = sub.last_observed_date ? new Date(sub.last_observed_date) : new Date(today.getTime() - (25 * 24 * 60 * 60 * 1000));\n  const frequency = (sub.frequency || 'MONTHLY').toUpperCase();\n  \n  let nextDate = new Date(lastDate);\n  \n  while (nextDate < today) {\n    if (frequency === 'WEEKLY') nextDate.setDate(nextDate.getDate() + 7);\n    else if (frequency === 'BIWEEKLY') nextDate.setDate(nextDate.getDate() + 14);\n    else if (frequency === 'ANNUALLY') nextDate.setFullYear(nextDate.getFullYear() + 1);\n    else nextDate.setMonth(nextDate.getMonth() + 1);\n  }\n\n  if (nextDate <= targetDate) {\n    const amount = Math.abs(parseFloat(sub.amount)) || 0;\n    totalUpcomingCost += amount;\n    \n    upcomingBills.push({\n      merchant: merchant,\n      amount_due: amount.toFixed(2),\n      projected_date: nextDate.toISOString().split('T')[0],\n      days_until_due: Math.ceil((nextDate - today) / (1000 * 60 * 60 * 24)),\n      status: nextDate.getTime() === today.getTime() ? \"Due Today\" : \"Upcoming\"\n    });\n  }\n}\n\nupcomingBills.sort((a, b) => new Date(a.projected_date) - new Date(b.projected_date));\n\nreturn {\n  json: {\n    status: \"success\",\n    timestamp: new Date().toISOString(),\n    metrics: {\n      prediction_window_days: daysAhead,\n      total_upcoming_bills: upcomingBills.length,\n      reserved_cash_needed: totalUpcomingCost.toFixed(2)\n    },\n    llm_context: `Within the next ${daysAhead} days, the user has ${upcomingBills.length} expected charges totaling $${totalUpcomingCost.toFixed(2)}.`,\n    upcoming_breakdown: upcomingBills\n  }\n};"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                416,
+                0
+            ],
+            "id": "ff21be15-c7d2-476b-9282-29e93a4e6bb3",
+            "name": "Code in JavaScript"
+        },
+        {
+            "parameters": {
+                "workflowInputs": {
+                    "values": [
+                        {
+                            "name": "days",
+                            "type": "number"
+                        }
+                    ]
+                }
+            },
+            "type": "n8n-nodes-base.executeWorkflowTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                -128,
+                80
+            ],
+            "id": "dcc79d4b-c74e-4c57-b369-5f294f4c16cb",
+            "name": "When Executed by Another Workflow"
+        }
+    ],
+    "connections": {
+        "When clicking \u2018Execute workflow\u2019": {
+            "main": [
+                [
+                    {
+                        "node": "Execute a SQL query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Execute a SQL query": {
+            "main": [
+                [
+                    {
+                        "node": "Code in JavaScript",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "When Executed by Another Workflow": {
+            "main": [
+                [
+                    {
+                        "node": "Execute a SQL query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1",
+        "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": {
+        "templateCredsSetupCompleted": true
+    },
+    "pinData": {},
+    "versionId": "9bc86a48-3b17-47d1-9f1d-da6ce1801988",
+    "activeVersionId": "7c1e6195-e6e4-4911-ae98-ddc8ded72f21",
+    "versionCounter": 45,
+    "triggerCount": 0,
+    "tags": [],
+    "shared": [
+        {
+            "updatedAt": "2026-04-27T14:53:23.063Z",
+            "createdAt": "2026-04-27T14:53:23.063Z",
+            "role": "workflow:owner",
+            "workflowId": "prcp7WaArjlljAF5",
+            "projectId": "ldYs7LxTO8hhvqmF",
+            "project": {
+                "updatedAt": "2026-04-17T13:27:08.221Z",
+                "createdAt": "2026-04-17T13:26:32.560Z",
+                "id": "ldYs7LxTO8hhvqmF",
+                "name": "NAME LASTNAME",
+                "type": "personal",
+                "icon": null,
+                "description": null,
+                "creatorId": "6b7af6e8-b73a-4983-8b38-e71d263567ed"
+            }
+        }
+    ],
+    "versionMetadata": {
+        "name": null,
+        "description": null
+    }
+}

@@ -1,0 +1,134 @@
+{
+    "updatedAt": "2026-04-28T16:41:49.108Z",
+    "createdAt": "2026-04-28T16:40:08.456Z",
+    "id": "2pxLM2w7qqU35VXf",
+    "name": "Agent_Debt_Accelerator",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+        {
+            "parameters": {
+                "workflowInputs": {
+                    "values": [
+                        {
+                            "name": "lump_sum_payment",
+                            "type": "number"
+                        },
+                        {
+                            "name": "target_account"
+                        }
+                    ]
+                }
+            },
+            "type": "n8n-nodes-base.executeWorkflowTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                0,
+                0
+            ],
+            "id": "4a686da7-8199-470f-957f-03981600765f",
+            "name": "When Executed by Another Workflow"
+        },
+        {
+            "parameters": {
+                "workflowId": {
+                    "__rl": true,
+                    "value": "hwlXHd8Fh77iAehT",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/hwlXHd8Fh77iAehT",
+                    "cachedResultName": "Core_Get_Account_State"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {},
+                    "matchingColumns": [],
+                    "schema": [],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": true
+                },
+                "options": {}
+            },
+            "type": "n8n-nodes-base.executeWorkflow",
+            "typeVersion": 1.3,
+            "position": [
+                208,
+                0
+            ],
+            "id": "a8044896-f3dc-41f7-9c21-9bc79db155fe",
+            "name": "Call 'Core_Get_Account_State'"
+        },
+        {
+            "parameters": {
+                "jsCode": "const accountData = $('Execute Core_Get_Account_State').first().json;\nconst lumpSum = parseFloat($('Execute Workflow Trigger').first().json.lump_sum_payment) || 0;\nconst targetName = $('Execute Workflow Trigger').first().json.target_account || '';\n\n// 1. FIND THE TARGET ACCOUNT\nconst accounts = accountData.accounts || accountData.data || accountData.breakdown || [];\nconst targetCard = accounts.find(acc => acc.name.toLowerCase().includes(targetName.toLowerCase()) && acc.type === 'credit');\n\nif (!targetCard) {\n  return {\n    json: {\n      status: \"error\",\n      llm_context: `Could not find a credit account matching \"${targetName}\". Ask the user to clarify which exact card they meant.`\n    }\n  };\n}\n\nconst balance = parseFloat(targetCard.balance) || 0;\n// Note: Ensure your database/API passes APR. Defaulting to 24.99% if missing.\nconst apr = parseFloat(targetCard.apr || 24.99); \nconst monthlyRate = apr / 100 / 12;\n\n// Failsafe: If no min payment is mapped, estimate 3% of the balance or $35.\nlet minPayment = parseFloat(targetCard.min_payment);\nif (!minPayment || minPayment < 35) {\n   minPayment = Math.max(35, balance * 0.03);\n}\n\n// --- 2. AMORTIZATION SIMULATOR ---\nfunction calculatePayoff(startBalance, monthlyPay, rate) {\n    let currentBalance = startBalance;\n    let months = 0;\n    let totalInterest = 0;\n\n    // Failsafe: Check for a debt spiral (minimum payment doesn't cover monthly interest)\n    if (currentBalance * rate >= monthlyPay && currentBalance > 0) {\n        return { months: 999, totalInterest: 99999, spiral: true };\n    }\n\n    while (currentBalance > 0 && months < 360) { // 30-year safety cap\n        months++;\n        let interestCharge = currentBalance * rate;\n        totalInterest += interestCharge;\n        \n        let principalPayment = monthlyPay - interestCharge;\n        currentBalance -= principalPayment;\n    }\n    return { months, totalInterest, spiral: false };\n}\n\n// 3. RUN THE TWO TIMELINES\nconst baseline = calculatePayoff(balance, minPayment, monthlyRate);\n\nconst newBalance = Math.max(0, balance - lumpSum);\nconst accelerated = calculatePayoff(newBalance, minPayment, monthlyRate);\n\n// 4. CALCULATE THE DELTAS\nconst interestSaved = baseline.totalInterest - accelerated.totalInterest;\nconst monthsSaved = baseline.months - accelerated.months;\nconst isPaidOffInstantly = newBalance === 0;\n\n// 5. THE VERDICT FOR JARVIS\nlet llmContext = \"\";\nif (isPaidOffInstantly) {\n    llmContext = `Dropping $${lumpSum} on the ${targetCard.name} will wipe it out completely! They will save $${baseline.totalInterest.toFixed(2)} in projected interest and be free of this debt ${baseline.months} months early.`;\n} else if (baseline.spiral) {\n    llmContext = `URGENT WARNING: Even with a $${lumpSum} extra payment, their current monthly payment of $${minPayment.toFixed(2)} doesn't cover the compounding interest. They are in a debt spiral on the ${targetCard.name} and MUST increase their monthly payments immediately.`;\n} else {\n    llmContext = `By applying a $${lumpSum} lump sum to the ${targetCard.name} today, they will save exactly $${interestSaved.toFixed(2)} in interest and pay off the card ${monthsSaved} months faster.`;\n}\n\nreturn {\n  json: {\n    status: \"success\",\n    target_account: targetCard.name,\n    metrics: {\n        current_balance: balance.toFixed(2),\n        apr: apr.toFixed(2),\n        lump_sum_applied: lumpSum.toFixed(2),\n        baseline_interest: baseline.totalInterest.toFixed(2),\n        interest_saved: interestSaved.toFixed(2),\n        months_saved: monthsSaved\n    },\n    llm_context: llmContext\n  }\n};"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                416,
+                0
+            ],
+            "id": "ae4bdaa9-a046-4802-823f-e0350a192f4a",
+            "name": "Code in JavaScript"
+        }
+    ],
+    "connections": {
+        "When Executed by Another Workflow": {
+            "main": [
+                [
+                    {
+                        "node": "Call 'Core_Get_Account_State'",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Call 'Core_Get_Account_State'": {
+            "main": [
+                [
+                    {
+                        "node": "Code in JavaScript",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1",
+        "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": null,
+    "pinData": {},
+    "versionId": "f8ea7f7d-7e46-4dd6-a3f1-ef2036a5618c",
+    "activeVersionId": "f8ea7f7d-7e46-4dd6-a3f1-ef2036a5618c",
+    "versionCounter": 15,
+    "triggerCount": 0,
+    "tags": [],
+    "shared": [
+        {
+            "updatedAt": "2026-04-28T16:40:08.459Z",
+            "createdAt": "2026-04-28T16:40:08.459Z",
+            "role": "workflow:owner",
+            "workflowId": "2pxLM2w7qqU35VXf",
+            "projectId": "ldYs7LxTO8hhvqmF",
+            "project": {
+                "updatedAt": "2026-04-17T13:27:08.221Z",
+                "createdAt": "2026-04-17T13:26:32.560Z",
+                "id": "ldYs7LxTO8hhvqmF",
+                "name": "NAME LASTNAME <[EMAIL_ADDRESS]>",
+                "type": "personal",
+                "icon": null,
+                "description": null,
+                "creatorId": "6b7af6e8-b73a-4983-8b38-e71d263567ed"
+            }
+        }
+    ],
+    "versionMetadata": {
+        "name": "Version f8ea7f7d",
+        "description": ""
+    }
+}

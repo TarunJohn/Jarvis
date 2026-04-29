@@ -1,0 +1,141 @@
+{
+    "updatedAt": "2026-04-27T17:33:08.485Z",
+    "createdAt": "2026-04-27T14:37:21.992Z",
+    "id": "MCPMbRINgutF4luD",
+    "name": "Core_Get_Active_Subsriptions",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+        {
+            "parameters": {},
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                -64,
+                -80
+            ],
+            "id": "908b1d4f-7fa4-4289-b7de-eabf871e39c6",
+            "name": "When clicking \u2018Execute workflow\u2019"
+        },
+        {
+            "parameters": {
+                "operation": "executeQuery",
+                "query": "SELECT \n    merchant_name, \n    last_amount AS amount, \n    frequency \nFROM recurring_streams \nWHERE is_active = true\n  AND merchant_name IS NOT NULL\n  AND TRIM(merchant_name) != '';",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.postgres",
+            "typeVersion": 2.6,
+            "position": [
+                208,
+                0
+            ],
+            "id": "2616a3c5-c7f1-4d94-aa5e-3764d9e17d22",
+            "name": "Execute a SQL query",
+            "credentials": {
+                "postgres": {
+                    "id": "ID HERE",
+                    "name": "Postgres account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "jsCode": "const items = $input.all();\n\n// \ud83d\uded1 YOUR IGNORE LIST: Add any keywords here that Plaid misidentifies as subscriptions.\n// Keep them all lowercase for the filter to work.\nconst IGNORE_LIST = [\n  'null',\n  'transfer',\n  'deposit',\n  'savings',\n  'withdrawal',\n  'payment',\n  'credit card',\n  'venmo',\n  'zelle'\n];\n\nlet monthlyBurnRate = 0;\nconst activeSubs = [];\n\nfor (const item of items) {\n  const sub = item.json;\n  const amount = Math.abs(parseFloat(sub.amount)) || 0; \n  const frequency = (sub.frequency || 'UNKNOWN').toUpperCase();\n  // Force trim any weird whitespace. If it's completely blank, skip it instantly.\n  const merchant = (sub.merchant_name || '').trim();\n  if (!merchant || merchant === '') continue;\n  \n  // Convert merchant name to lowercase to check against the Ignore List\n  const merchantLower = merchant.toLowerCase();\n  \n  // If the merchant name contains any of our ignored keywords, skip it entirely\n  const shouldIgnore = IGNORE_LIST.some(keyword => merchantLower.includes(keyword));\n  if (shouldIgnore) {\n    continue;\n  }\n  \n  let normalizedMonthly = 0;\n  \n  if (frequency === 'MONTHLY') {\n    normalizedMonthly = amount;\n  } else if (frequency === 'WEEKLY') {\n    normalizedMonthly = amount * 4.33; \n  } else if (frequency === 'BIWEEKLY') {\n    normalizedMonthly = amount * 2.16; \n  } else if (frequency === 'SEMI_MONTHLY') {\n    normalizedMonthly = amount * 2;\n  } else if (frequency === 'ANNUALLY') {\n    normalizedMonthly = amount / 12;\n  } else {\n    normalizedMonthly = amount; \n  }\n  \n  monthlyBurnRate += normalizedMonthly;\n  \n  activeSubs.push({\n    merchant: merchant,\n    raw_amount: amount.toFixed(2),\n    billing_cycle: frequency,\n    monthly_impact: normalizedMonthly.toFixed(2)\n  });\n}\n\nconst annualBurnRate = monthlyBurnRate * 12;\n\nactiveSubs.sort((a, b) => parseFloat(b.monthly_impact) - parseFloat(a.monthly_impact));\n\nreturn {\n  json: {\n    status: \"success\",\n    timestamp: new Date().toISOString(),\n    metrics: {\n      total_active_subscriptions: activeSubs.length,\n      monthly_subscription_burn_rate: monthlyBurnRate.toFixed(2),\n      projected_annual_cost: annualBurnRate.toFixed(2)\n    },\n    llm_context: `The user has ${activeSubs.length} active subscriptions draining $${monthlyBurnRate.toFixed(2)} per month. The highest impacts are listed first. Self-transfers and null merchants have been filtered out.`,\n    subscription_breakdown: activeSubs\n  }\n};"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                416,
+                0
+            ],
+            "id": "2b7efeeb-ab77-4d1f-b827-5750e4e30007",
+            "name": "Code in JavaScript"
+        },
+        {
+            "parameters": {
+                "inputSource": "passthrough"
+            },
+            "type": "n8n-nodes-base.executeWorkflowTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                -48,
+                48
+            ],
+            "id": "ba7c7908-c96d-4d68-b1aa-0c8f575fbcb8",
+            "name": "When Executed by Another Workflow"
+        }
+    ],
+    "connections": {
+        "When clicking \u2018Execute workflow\u2019": {
+            "main": [
+                [
+                    {
+                        "node": "Execute a SQL query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Execute a SQL query": {
+            "main": [
+                [
+                    {
+                        "node": "Code in JavaScript",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "When Executed by Another Workflow": {
+            "main": [
+                [
+                    {
+                        "node": "Execute a SQL query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1",
+        "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": {
+        "templateCredsSetupCompleted": true
+    },
+    "pinData": {},
+    "versionId": "62374578-9052-4500-9676-ad98eb41987d",
+    "activeVersionId": "62374578-9052-4500-9676-ad98eb41987d",
+    "versionCounter": 32,
+    "triggerCount": 0,
+    "tags": [],
+    "shared": [
+        {
+            "updatedAt": "2026-04-27T14:37:21.994Z",
+            "createdAt": "2026-04-27T14:37:21.994Z",
+            "role": "workflow:owner",
+            "workflowId": "MCPMbRINgutF4luD",
+            "projectId": "ldYs7LxTO8hhvqmF",
+            "project": {
+                "updatedAt": "2026-04-17T13:27:08.221Z",
+                "createdAt": "2026-04-17T13:26:32.560Z",
+                "id": "ldYs7LxTO8hhvqmF",
+                "name": "NAME LASTNAME",
+                "type": "personal",
+                "icon": null,
+                "description": null,
+                "creatorId": "6b7af6e8-b73a-4983-8b38-e71d263567ed"
+            }
+        }
+    ],
+    "versionMetadata": {
+        "name": "Version 62374578",
+        "description": ""
+    }
+}

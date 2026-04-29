@@ -1,0 +1,28 @@
+{
+  "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "iron-session": "^8.0.4",
+    "next": "^16.1.6",
+    "plaid": "^41.1.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-plaid-link": "^4.1.1"
+  },
+  "scripts": {
+    "dev": "next",
+    "build": "next build",
+    "start": "next start"
+  },
+  "packageManager": "pnpm@9.15.9",
+  "pnpm": {
+    "overrides": {
+      "postcss@<8.4.31": ">=8.4.31",
+      "next@>=0.9.9 <13.4.20-canary.13": ">=13.4.20-canary.13",
+      "cookie@<0.7.0": ">=0.7.0",
+      "next@>=10.0.0 <14.2.7": ">=14.2.7"
+    }
+  }
+}

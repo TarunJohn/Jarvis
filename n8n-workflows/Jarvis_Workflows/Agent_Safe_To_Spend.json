@@ -1,0 +1,221 @@
+{
+    "updatedAt": "2026-04-28T13:21:57.627Z",
+    "createdAt": "2026-04-27T17:26:37.282Z",
+    "id": "nXKsyBRHd6HSSak0",
+    "name": "Agent_Safe_To_Spend",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+        {
+            "parameters": {},
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                -352,
+                -64
+            ],
+            "id": "d7eff0b1-3cf2-4c13-be38-315e680d60c1",
+            "name": "When clicking \u2018Execute workflow\u2019"
+        },
+        {
+            "parameters": {
+                "workflowId": {
+                    "__rl": true,
+                    "value": "hwlXHd8Fh77iAehT",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/hwlXHd8Fh77iAehT",
+                    "cachedResultName": "Core_Get_Account_State"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {},
+                    "matchingColumns": [],
+                    "schema": [],
+                    "attemptToConvertTypes": false,
+                    "convertFieldsToString": true
+                },
+                "options": {
+                    "waitForSubWorkflow": true
+                }
+            },
+            "type": "n8n-nodes-base.executeWorkflow",
+            "typeVersion": 1.3,
+            "position": [
+                96,
+                -80
+            ],
+            "id": "c90d1373-25a6-4259-b940-70160ae49918",
+            "name": "Call AcctState"
+        },
+        {
+            "parameters": {
+                "workflowId": {
+                    "__rl": true,
+                    "value": "prcp7WaArjlljAF5",
+                    "mode": "list",
+                    "cachedResultUrl": "/workflow/prcp7WaArjlljAF5",
+                    "cachedResultName": "Core_Upcoming_Bills_Predictor"
+                },
+                "workflowInputs": {
+                    "mappingMode": "defineBelow",
+                    "value": {
+                        "days": 0
+                    },
+                    "matchingColumns": [
+                        "days"
+                    ],
+                    "schema": [
+                        {
+                            "id": "days",
+                            "displayName": "days",
+                            "required": false,
+                            "defaultMatch": false,
+                            "display": true,
+                            "canBeUsedToMatch": true,
+                            "type": "number",
+                            "removed": false
+                        }
+                    ],
+                    "attemptToConvertTypes": true,
+                    "convertFieldsToString": true
+                },
+                "options": {
+                    "waitForSubWorkflow": true
+                }
+            },
+            "type": "n8n-nodes-base.executeWorkflow",
+            "typeVersion": 1.3,
+            "position": [
+                96,
+                112
+            ],
+            "id": "b654ef60-0082-48f5-b932-05242de1f0a8",
+            "name": "Call UpcBillPredict"
+        },
+        {
+            "parameters": {
+                "workflowInputs": {
+                    "values": [
+                        {
+                            "name": "days",
+                            "type": "number"
+                        }
+                    ]
+                }
+            },
+            "type": "n8n-nodes-base.executeWorkflowTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                -352,
+                96
+            ],
+            "id": "d03d851a-ce86-4074-b443-703652f18ddb",
+            "name": "When Executed by Another Workflow"
+        },
+        {
+            "parameters": {
+                "jsCode": "// CRITICAL: Ensure the text inside $() perfectly matches the names of your n8n nodes!\n// If you didn't rename them, they might be $('Execute Workflow') and $('Execute Workflow1')\nconst accountData = $('Call AcctState').first().json;\nconst billsData = $('Call UpcBillPredict').first().json;\n\n// 1. DYNAMIC TIMEFRAME CAPTURE (Cleaned of Webhook references)\nlet targetDays = 14; \ntry {\n  const incomingDays = $('Execute Workflow Trigger').first().json.days;\n  if (incomingDays) {\n      targetDays = parseInt(incomingDays, 10);\n  }\n} catch (e) {\n  // Silent fallback to 14\n}\n\n// 2. CASH AGGREGATION\nlet liquidCash = 0;\n// Handles different array structures depending on how your state node returns data\nconst accounts = accountData.accounts || accountData.data || accountData.breakdown || []; \n\nfor (const acc of accounts) {\n  // Updated to match your actual keys: acc.type, acc.name, and acc.balance\n  if (acc.type === 'depository' && acc.name.toLowerCase().includes('checking')) {\n    liquidCash += acc.balance || 0;\n  }\n}\n\n// 3. BILL LOCK-UP\nconst lockedFunds = parseFloat(billsData.metrics?.reserved_cash_needed) || 0;\n\n// 4. THE MATH\nconst safetyBuffer = liquidCash * 0.10;\nconst safeToSpend = liquidCash - lockedFunds - safetyBuffer;\nconst finalAvailable = safeToSpend > 0 ? safeToSpend : 0;\n\nreturn {\n  json: {\n    status: \"success\",\n    timestamp: new Date().toISOString(),\n    metrics: {\n      timeframe_analyzed_days: targetDays,\n      liquid_cash_available: liquidCash.toFixed(2),\n      upcoming_locked_funds: lockedFunds.toFixed(2),\n      safety_buffer_held: safetyBuffer.toFixed(2),\n      available_discretionary_funds: finalAvailable.toFixed(2)\n    },\n    llm_context: `The user wants to know what they can spend. They have $${liquidCash.toFixed(2)} in checking. After reserving $${lockedFunds.toFixed(2)} for upcoming bills over the next ${targetDays} days and holding a 10% safety buffer ($${safetyBuffer.toFixed(2)}), their absolute maximum safe discretionary spend is $${finalAvailable.toFixed(2)}.`\n  }\n};"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                448,
+                16
+            ],
+            "id": "24b4f84b-7257-4894-b6f2-145ade340fd0",
+            "name": "Code in JavaScript"
+        }
+    ],
+    "connections": {
+        "When clicking \u2018Execute workflow\u2019": {
+            "main": [
+                [
+                    {
+                        "node": "Call UpcBillPredict",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "Call AcctState",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "When Executed by Another Workflow": {
+            "main": [
+                [
+                    {
+                        "node": "Call UpcBillPredict",
+                        "type": "main",
+                        "index": 0
+                    },
+                    {
+                        "node": "Call AcctState",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Call AcctState": {
+            "main": [
+                [
+                    {
+                        "node": "Code in JavaScript",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Call UpcBillPredict": {
+            "main": [
+                [
+                    {
+                        "node": "Code in JavaScript",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1",
+        "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": null,
+    "pinData": {},
+    "versionId": "a8dd4a3c-3774-4fe7-bf85-1d447aac21dd",
+    "activeVersionId": "a8dd4a3c-3774-4fe7-bf85-1d447aac21dd",
+    "versionCounter": 77,
+    "triggerCount": 0,
+    "tags": [],
+    "shared": [
+        {
+            "updatedAt": "2026-04-27T17:26:37.283Z",
+            "createdAt": "2026-04-27T17:26:37.283Z",
+            "role": "workflow:owner",
+            "workflowId": "nXKsyBRHd6HSSak0",
+            "projectId": "ldYs7LxTO8hhvqmF",
+            "project": {
+                "updatedAt": "2026-04-17T13:27:08.221Z",
+                "createdAt": "2026-04-17T13:26:32.560Z",
+                "id": "ldYs7LxTO8hhvqmF",
+                "name": "NAME LASTNAME",
+                "type": "personal",
+                "icon": null,
+                "description": null,
+                "creatorId": "6b7af6e8-b73a-4983-8b38-e71d263567ed"
+            }
+        }
+    ],
+    "versionMetadata": {
+        "name": "Version a8dd4a3c",
+        "description": ""
+    }
+}

@@ -1,0 +1,141 @@
+{
+    "updatedAt": "2026-04-27T17:33:44.023Z",
+    "createdAt": "2026-04-27T14:15:49.107Z",
+    "id": "7mBAw5oEebJA7pOR",
+    "name": "Core_Income_Average",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+        {
+            "parameters": {},
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                -32,
+                -96
+            ],
+            "id": "3c7dcd92-31b9-4d5a-9ab9-1de7a8303da4",
+            "name": "When clicking \u2018Execute workflow\u2019"
+        },
+        {
+            "parameters": {
+                "operation": "executeQuery",
+                "query": "SELECT \n    date, \n    amount, \n    vendor \nFROM transactions \nWHERE amount < 0 \n  AND date >= CURRENT_DATE - INTERVAL '30 days'\n  AND (\n    vendor ILIKE '%payroll%' \n    OR vendor ILIKE '%salary%' \n    OR vendor ILIKE '%direct dep%'\n    OR vendor ILIKE '%Gusto%'\n    OR vendor ILIKE '%ADP%'\n  );",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.postgres",
+            "typeVersion": 2.6,
+            "position": [
+                208,
+                0
+            ],
+            "id": "77e6e606-fda3-4ec0-8468-e02914c8a772",
+            "name": "Execute a SQL query",
+            "credentials": {
+                "postgres": {
+                    "id": "ID HERE",
+                    "name": "Account ID"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "jsCode": "const items = $input.all();\n\n// Safety catch\nif (items.length === 0) {\n  return { \n    json: { status: \"error\", message: \"No income transactions found in the last 30 days.\" }\n  };\n}\n\nlet total30DayIncome = 0;\nconst incomeEvents = [];\n\nfor (const item of items) {\n  const t = item.json;\n  const amount = Math.abs(parseFloat(t.amount)); \n  \n  total30DayIncome += amount;\n  incomeEvents.push({\n    date: t.date,\n    amount: amount.toFixed(2),\n    source: t.vendor\n  });\n}\n\n// Since the SQL explicitly restricted data to exactly 30 days:\nconst monthlyAverage = total30DayIncome;\n// Standardize to 14-day and 7-day run rates\nconst biWeeklyAverage = total30DayIncome / (30 / 14); \nconst weeklyAverage = total30DayIncome / (30 / 7);\n\nreturn {\n  json: {\n    status: \"success\",\n    timestamp: new Date().toISOString(),\n    metrics: {\n      timeframe: \"Strict 30-Day Rolling Window\",\n      total_inflows_detected: total30DayIncome.toFixed(2),\n      monthly_income_run_rate: monthlyAverage.toFixed(2),\n      biweekly_income_run_rate: biWeeklyAverage.toFixed(2),\n      weekly_income_run_rate: weeklyAverage.toFixed(2)\n    },\n    llm_context: `Based on a strict 30-day rolling window, the user earns approximately $${monthlyAverage.toFixed(2)} per month.`,\n    raw_events: incomeEvents\n  }\n};"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                416,
+                0
+            ],
+            "id": "52469431-2400-44be-9b42-41eed947d43d",
+            "name": "Code in JavaScript"
+        },
+        {
+            "parameters": {
+                "inputSource": "passthrough"
+            },
+            "type": "n8n-nodes-base.executeWorkflowTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                -32,
+                64
+            ],
+            "id": "2365fb5b-debf-4d4d-83b1-a46c5112c9a0",
+            "name": "When Executed by Another Workflow"
+        }
+    ],
+    "connections": {
+        "When clicking \u2018Execute workflow\u2019": {
+            "main": [
+                [
+                    {
+                        "node": "Execute a SQL query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Execute a SQL query": {
+            "main": [
+                [
+                    {
+                        "node": "Code in JavaScript",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "When Executed by Another Workflow": {
+            "main": [
+                [
+                    {
+                        "node": "Execute a SQL query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1",
+        "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": {
+        "templateCredsSetupCompleted": true
+    },
+    "pinData": {},
+    "versionId": "4839dcc0-ba09-4f16-80b4-3536ed60677f",
+    "activeVersionId": "4839dcc0-ba09-4f16-80b4-3536ed60677f",
+    "versionCounter": 28,
+    "triggerCount": 0,
+    "tags": [],
+    "shared": [
+        {
+            "updatedAt": "2026-04-27T14:15:49.109Z",
+            "createdAt": "2026-04-27T14:15:49.109Z",
+            "role": "workflow:owner",
+            "workflowId": "7mBAw5oEebJA7pOR",
+            "projectId": "ldYs7LxTO8hhvqmF",
+            "project": {
+                "updatedAt": "2026-04-17T13:27:08.221Z",
+                "createdAt": "2026-04-17T13:26:32.560Z",
+                "id": "ldYs7LxTO8hhvqmF",
+                "name": "NAME LASTNAME",
+                "type": "personal",
+                "icon": null,
+                "description": null,
+                "creatorId": "6b7af6e8-b73a-4983-8b38-e71d263567ed"
+            }
+        }
+    ],
+    "versionMetadata": {
+        "name": "Version 4839dcc0",
+        "description": ""
+    }
+}

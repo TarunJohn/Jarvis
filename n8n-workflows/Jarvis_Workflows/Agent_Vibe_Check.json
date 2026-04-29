@@ -1,0 +1,142 @@
+{
+    "updatedAt": "2026-04-28T16:38:30.891Z",
+    "createdAt": "2026-04-28T16:26:09.680Z",
+    "id": "fOIj0IE9CN1SG4Fk",
+    "name": "Agent_Vibe_Check",
+    "description": null,
+    "active": true,
+    "isArchived": false,
+    "nodes": [
+        {
+            "parameters": {},
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [
+                -32,
+                -96
+            ],
+            "id": "d3a04848-2fff-45ed-8af9-e540838d9b07",
+            "name": "When clicking \u2018Execute workflow\u2019"
+        },
+        {
+            "parameters": {
+                "operation": "executeQuery",
+                "query": "SELECT \n    date, \n    amount, \n    vendor \nFROM transactions \nWHERE amount > 0 \n  -- Filter out common transfer/payment keywords from the vendor name\n  AND vendor NOT ILIKE '%transfer%'\n  AND vendor NOT ILIKE '%credit card%'\n  AND vendor NOT ILIKE '%payment%'\n  AND vendor NOT ILIKE '%venmo%'\n  AND vendor NOT ILIKE '%zelle%'\n  AND date >= CURRENT_DATE - INTERVAL '120 days'",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.postgres",
+            "typeVersion": 2.6,
+            "position": [
+                208,
+                0
+            ],
+            "id": "02091c1c-b870-40a6-9e61-f51112089af3",
+            "name": "Execute a SQL query",
+            "alwaysOutputData": false,
+            "credentials": {
+                "postgres": {
+                    "id": "ID HERE",
+                    "name": "Postgres account"
+                }
+            }
+        },
+        {
+            "parameters": {
+                "jsCode": "const transactions = $input.all().map(item => item.json);\n\n  // 1. THE VIBE KEYWORDS (Matches against the vendor string)\nconst vibeKeywords = [\n  // Delivery & Rideshare\n  'doordash', 'uber eats', 'grubhub', 'seamless', 'postmates', 'caviar', \n  'instacart', 'gopuff', 'uber', 'lyft', 'bird', 'lime',\n  \n  // Fast Food & Fast Casual\n  'mcdonalds', 'starbucks', 'dunkin', 'chipotle', 'wendys', 'taco bell', \n  'burger king', 'chick-fil-a', 'panera', 'sweetgreen', 'cava', 'shake shack', \n  'sonic', 'dairy queen', 'domino', 'pizza hut', 'papa john', 'jersey mikes', 'subway',\n  \n  // General Dining (Catch-alls for local spots)\n  'restaurant', 'cafe', 'diner', 'steakhouse', 'sushi', 'bistro', 'bbq', 'pizzeria',\n  \n  // Gaming & Digital Goods\n  'steam', 'playstation', 'xbox', 'nintendo', 'epic games', 'blizzard', \n  'riot games', 'electronic arts', 'ubisoft', 'twitch', 'patreon', 'discord',\n  \n  // Streaming & Subscriptions\n  'netflix', 'hulu', 'spotify', 'disney', 'hbo', 'max', 'amazon prime', \n  'apple', 'youtube', 'crunchyroll', 'peacock', 'paramount', 'sirius',\n  \n  // Entertainment & Events\n  'amc', 'regal', 'cinemark', 'ticketmaster', 'seatgeek', 'stubhub', \n  'topgolf', 'dave and busters', 'eventbrite', 'livenation', 'bowling',\n  \n  // Nightlife & Alcohol\n  'liquor', 'bar', 'pub', 'brewery', 'tavern', 'lounge', 'club', \n  'wine', 'spirits', 'total wine', 'drizly',\n  \n  // Hobbies & Shopping\n  'lego', 'barnes', 'hobby', 'michaels', 'etsy', 'kickstarter'\n];\n\n\n// 2. TIME WINDOW SETUP\nconst today = new Date();\nconst currentMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);\n\nlet currentMonthSpend = 0;\nlet historicalTotalSpend = 0;\nconst historicalMonths = 3; \n\n// 3. AGGREGATE BASED ON KEYWORDS\nconst problemMerchants = {}; \n\nfor (const t of transactions) {\n  const tDate = new Date(t.date);\n  const vendor = (t.vendor || '').toLowerCase(); \n\n  // Sniff the vendor string for any vibe keywords\n  const isVibeSpend = vibeKeywords.some(keyword => vendor.includes(keyword));\n  \n  if (isVibeSpend) {\n    const amount = parseFloat(t.amount) || 0;\n\n    if (tDate >= currentMonthStart) {\n      // It happened this month\n      currentMonthSpend += amount;\n      problemMerchants[vendor] = (problemMerchants[vendor] || 0) + amount;\n    } else {\n      // It happened in the historical baseline window\n      historicalTotalSpend += amount;\n    }\n  }\n}\n\n// 4. THE MATH\nconst averageHistoricalSpend = historicalTotalSpend / historicalMonths;\nconst variance = currentMonthSpend - averageHistoricalSpend;\nconst percentChange = averageHistoricalSpend > 0 ? (variance / averageHistoricalSpend) * 100 : 0;\n\n// Find the top 2 worst merchants this month\nconst topMerchants = Object.entries(problemMerchants)\n  .sort((a, b) => b[1] - a[1])\n  .slice(0, 2)\n  .map(m => `${m[0]} ($${m[1].toFixed(2)})`)\n  .join(\" and \");\n\n// 5. THE VERDICT\nlet vibeStatus = \"\";\nif (percentChange > 15) {\n    vibeStatus = `WARNING: Spending is up ${percentChange.toFixed(1)}% compared to the normal monthly average.`;\n} else if (percentChange < -10) {\n    vibeStatus = `GOOD: Spending is down ${Math.abs(percentChange).toFixed(1)}% compared to normal.`;\n} else {\n    vibeStatus = `STABLE: Spending is roughly in line with the historical average.`;\n}\n\nreturn {\n  json: {\n    status: \"success\",\n    timestamp: new Date().toISOString(),\n    metrics: {\n      current_month_discretionary: currentMonthSpend.toFixed(2),\n      historical_monthly_average: averageHistoricalSpend.toFixed(2),\n      variance_dollars: variance.toFixed(2),\n      variance_percentage: percentChange.toFixed(1),\n      top_merchants: topMerchants || \"None detected\"\n    },\n    llm_context: `Vibe Check Result: ${vibeStatus} The user has spent $${currentMonthSpend.toFixed(2)} on lifestyle/discretionary items this month, compared to their usual average of $${averageHistoricalSpend.toFixed(2)}. The biggest culprits this month are ${topMerchants || \"general expenses\"}.`\n  }\n};"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                448,
+                0
+            ],
+            "id": "c4ed450b-758c-419c-a30a-c997df29d1d4",
+            "name": "Code in JavaScript"
+        },
+        {
+            "parameters": {
+                "inputSource": "passthrough"
+            },
+            "type": "n8n-nodes-base.executeWorkflowTrigger",
+            "typeVersion": 1.1,
+            "position": [
+                -16,
+                96
+            ],
+            "id": "2df52535-3355-4be2-9cca-59eebbee2803",
+            "name": "When Executed by Another Workflow"
+        }
+    ],
+    "connections": {
+        "When clicking \u2018Execute workflow\u2019": {
+            "main": [
+                [
+                    {
+                        "node": "Execute a SQL query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "When Executed by Another Workflow": {
+            "main": [
+                [
+                    {
+                        "node": "Execute a SQL query",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Execute a SQL query": {
+            "main": [
+                [
+                    {
+                        "node": "Code in JavaScript",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "settings": {
+        "executionOrder": "v1",
+        "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": {
+        "templateCredsSetupCompleted": true
+    },
+    "pinData": {},
+    "versionId": "7a3ed2f1-4f6a-4c5f-b868-8d4772f1d048",
+    "activeVersionId": "7a3ed2f1-4f6a-4c5f-b868-8d4772f1d048",
+    "versionCounter": 36,
+    "triggerCount": 0,
+    "tags": [],
+    "shared": [
+        {
+            "updatedAt": "2026-04-28T16:26:09.682Z",
+            "createdAt": "2026-04-28T16:26:09.682Z",
+            "role": "workflow:owner",
+            "workflowId": "fOIj0IE9CN1SG4Fk",
+            "projectId": "ldYs7LxTO8hhvqmF",
+            "project": {
+                "updatedAt": "2026-04-17T13:27:08.221Z",
+                "createdAt": "2026-04-17T13:26:32.560Z",
+                "id": "ldYs7LxTO8hhvqmF",
+                "name": "NAME LASTNAME",
+                "type": "personal",
+                "icon": null,
+                "description": null,
+                "creatorId": "6b7af6e8-b73a-4983-8b38-e71d263567ed"
+            }
+        }
+    ],
+    "versionMetadata": {
+        "name": "Version 7a3ed2f1",
+        "description": ""
+    }
+}
