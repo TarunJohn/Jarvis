@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   n8n:
     image: docker.n8n.io/n8nio/n8n
@@ -14,9 +12,9 @@ services:
       - N8N_ENV_CUSTOM_PREFIX=PLAID_
 
       # Pull the actual tokens from the hidden .env file into the container
-      - PLAID_ACTK_BANK_A=${PLAID_ACTK_BANK_A}
-      - PLAID_ACTK_BANK_B=${PLAID_ACTK_BANK_B}
-      - PLAID_ACTK_BANK_C=${PLAID_ACTK_BANK_C}
+      - PLAID_ACTK_WF=${PLAID_ACTK_WF}
+      - PLAID_ACTK_DISCOVER=${PLAID_ACTK_DISCOVER}
+      - PLAID_ACTK_ROBINHOOD=${PLAID_ACTK_ROBINHOOD}
       - PLAID_CLIENT_ID=${PLAID_CLIENT_ID}
       - PLAID_SECRET=${PLAID_SECRET}
     volumes:

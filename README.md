@@ -1,4 +1,35 @@
-# Jarvis Personal Finance System
+<div align="center">
+
+```
+      ██╗ █████╗ ██████╗ ██╗   ██╗██╗███████╗
+      ██║██╔══██╗██╔══██╗██║   ██║██║██╔════╝
+      ██║███████║██████╔╝██║   ██║██║███████╗
+ ██   ██║██╔══██║██╔══██╗╚██╗ ██╔╝██║╚════██║
+ ╚█████╔╝██║  ██║██║  ██║ ╚████╔╝ ██║███████║
+  ╚════╝ ╚═╝  ╚═╝╚═╝  ╚═╝  ╚═══╝  ╚═╝╚══════╝
+```
+
+### **A locally hosted AI interface to a personal finance microservice toolset.**
+
+*Privacy first. Your financial data stays home.*
+
+<br/>
+
+![Status](https://img.shields.io/badge/status-active-success?style=flat-square)
+![Lab Type](https://img.shields.io/badge/lab-personal_finance-8b5cf6?style=flat-square)
+![AI](https://img.shields.io/badge/AI-Ollama-ef4444?style=flat-square)
+![Stack](https://img.shields.io/badge/Stack-N8N_•_Postgres-1f2937?style=flat-square)
+![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
+
+<br/>
+
+**[▶ README Preview](./jarvis-readme-preview.html)** • **[📘 Architecture](#architecture--security)** • **[🧩 Workflows](#workflows-overview)** • **[🚀 Quickstart](#quickstart)**
+
+</div>
+
+---
+
+## Jarvis Personal Finance System
 
 Jarvis is a locally hosted AI interface to a personal finance microservice toolset. The goal of this lab was to explore the capabilities of a local AI model in regards to privacy by leveraging my own personal financial data to have the model interface with. Generally, cloud-based AI models have been criticized due to privacy concerns specifically regarding data that is fed into the model in sensitive contexts. In pursuit of implementing AI capabilities into my own arsenal of cybersecurity tools, I wanted to see what was possible on my own hardware, with my own data, and with open-source AI models.
 

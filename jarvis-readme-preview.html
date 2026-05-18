@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>J.A.R.V.I.S // Personal Finance System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-0: #030712;
+    --bg-1: #0a0f1f;
+    --bg-2: #0f1628;
+    --bg-3: #141d33;
+    --line: #1e2a4a;
+    --line-glow: #00d4ff44;
+    --hud: #00d4ff;
+    --hud-dim: #0891b2;
+    --hud-glow: #00d4ff55;
+    --gold: #fbbf24;
+    --gold-glow: #fbbf2455;
+    --red: #ef4444;
+    --green: #22c55e;
+    --ink: #e0f2fe;
+    --ink-dim: #94a3b8;
+    --ink-faint: #475569;
+    --display: 'Orbitron', monospace;
+    --body: 'Rajdhani', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg-0);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* HUD grid background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0, 212, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 212, 255, 0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  }
+
+  /* Scanline overlay */
+  body::after {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    background: repeating-linear-gradient(0deg, transparent 0 2px, rgba(0,212,255,0.015) 2px 3px);
+  }
+
+  .shell {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 28px 80px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* HUD card with corner brackets */
+  .hud-card {
+    position: relative;
+    background: rgba(10, 15, 31, 0.7);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  .hud-card::before,
+  .hud-card::after {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    border: 2px solid var(--hud);
+    pointer-events: none;
+  }
+  .hud-card::before {
+    top: -1px; left: -1px;
+    border-right: none; border-bottom: none;
+  }
+  .hud-card::after {
+    bottom: -1px; right: -1px;
+    border-left: none; border-top: none;
+  }
+  .hud-card-inner {
+    position: relative;
+  }
+  .hud-card-inner::before,
+  .hud-card-inner::after {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    border: 2px solid var(--hud);
+    pointer-events: none;
+  }
+  .hud-card-inner::before {
+    top: -1px; right: -1px;
+    border-left: none; border-bottom: none;
+  }
+  .hud-card-inner::after {
+    bottom: -1px; left: -1px;
+    border-right: none; border-top: none;
+  }
+
+  /* ============ HERO ============ */
+  .hero {
+    text-align: center;
+    padding: 64px 32px 56px;
+    margin-bottom: 48px;
+  }
+
+  .hero-status {
+    display: flex; justify-content: center; gap: 24px; flex-wrap: wrap;
+    margin-bottom: 32px; font-family: var(--mono); font-size: 10px;
+    color: var(--ink-faint); letter-spacing: 2px; text-transform: uppercase;
+  }
+  .hero-status span { display: inline-flex; align-items: center; gap: 6px; }
+  .pulse {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--hud); box-shadow: 0 0 8px var(--hud);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  .pulse.gold { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+  .pulse.green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  /* Jarvis logo */
+  .reticle {
+    width: 140px; height: 140px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+  .reticle svg { width: 100%; height: 100%; }
+  @keyframes rotate-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .reticle .rot { animation: rotate-slow 20s linear infinite; transform-origin: 70px 70px; }
+  .reticle .rot-r { animation: rotate-slow 30s linear infinite reverse; transform-origin: 70px 70px; }
+
+  h1.jarvis {
+    font-family: var(--display); font-size: 72px; font-weight: 900;
+    letter-spacing: 12px; margin-bottom: 4px;
+    background: linear-gradient(180deg, var(--hud) 0%, #0891b2 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 40px var(--hud-glow);
+    line-height: 1;
+  }
+
+  .jarvis-expand {
+    font-family: var(--mono); font-size: 11px; color: var(--ink-dim);
+    letter-spacing: 4px; margin-bottom: 4px; text-transform: uppercase;
+  }
+  .jarvis-expand b { color: var(--hud); }
+
+  .hero-sub {
+    font-family: var(--body); font-size: 22px; font-weight: 300; color: var(--ink-dim);
+    max-width: 680px; margin: 24px auto 32px; line-height: 1.4;
+  }
+  .hero-sub strong { color: var(--gold); font-weight: 500; }
+
+  .hero-badges {
+    display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+    margin-top: 24px;
+  }
+  .hud-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid var(--hud); background: rgba(0, 212, 255, 0.05);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--hud);
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
+  .hud-badge.gold { border-color: var(--gold); color: var(--gold); background: rgba(251, 191, 36, 0.05); }
+  .hud-badge.green { border-color: var(--green); color: var(--green); background: rgba(34, 197, 94, 0.05); }
+
+  /* ============ SECTIONS ============ */
+  section { margin-bottom: 56px; }
+
+  .section-label {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 24px;
+    font-family: var(--mono); font-size: 11px; color: var(--hud);
+    letter-spacing: 3px; text-transform: uppercase;
+  }
+  .section-label::before {
+    content: ''; width: 32px; height: 1px; background: var(--hud);
+    box-shadow: 0 0 8px var(--hud);
+  }
+  .section-label::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--hud), transparent);
+  }
+
+  h2 {
+    font-family: var(--display); font-size: 38px; font-weight: 700;
+    color: var(--ink); margin-bottom: 16px; letter-spacing: 1px;
+    line-height: 1.15;
+  }
+  h2 span { color: var(--hud); }
+
+  h3 {
+    font-family: var(--display); font-size: 18px; font-weight: 500;
+    color: var(--hud); margin: 28px 0 12px;
+    letter-spacing: 2px; text-transform: uppercase;
+  }
+
+  p {
+    font-size: 16px; color: var(--ink-dim); margin-bottom: 16px;
+    line-height: 1.7;
+  }
+  p strong { color: var(--ink); font-weight: 600; }
+  p em { color: var(--gold); font-style: normal; font-weight: 500; }
+
+  a { color: var(--hud); text-decoration: none; border-bottom: 1px dotted var(--hud); }
+  a:hover { color: var(--gold); border-bottom-color: var(--gold); }
+
+  /* security card */
+  .security-card {
+    padding: 32px 36px;
+    margin: 24px 0;
+    position: relative;
+  }
+  .security-card h2 { font-size: 28px; margin-bottom: 16px; color: var(--hud); }
+  .security-card .lock {
+    position: absolute; top: 24px; right: 32px;
+    font-size: 32px; color: var(--gold);
+    text-shadow: 0 0 12px var(--gold-glow);
+  }
+
+  /* ============ BOT INTEGRATION ============ */
+  .bot-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 20px; margin: 24px 0;
+  }
+  .bot-card {
+    padding: 24px; position: relative;
+  }
+  .bot-card .icon {
+    font-size: 36px; margin-bottom: 12px; color: var(--hud);
+    text-shadow: 0 0 12px var(--hud-glow);
+  }
+  .bot-card .name {
+    font-family: var(--display); font-size: 16px; color: var(--ink);
+    margin-bottom: 6px; letter-spacing: 1px;
+  }
+  .bot-card .desc { font-size: 14px; color: var(--ink-dim); line-height: 1.6; }
+
+  /* ============ WORKFLOWS ============ */
+  .workflow-grid {
+    display: grid; grid-template-columns: 1fr;
+    gap: 12px; margin: 16px 0;
+  }
+  .workflow-item {
+    display: grid; grid-template-columns: auto 1fr;
+    gap: 18px; padding: 14px 18px;
+    background: rgba(10, 15, 31, 0.5);
+    border-left: 2px solid var(--hud);
+    align-items: baseline;
+    transition: all 0.2s;
+  }
+  .workflow-item:hover {
+    background: rgba(0, 212, 255, 0.04);
+    border-left-color: var(--gold);
+    transform: translateX(4px);
+  }
+  .workflow-item:hover .wf-name { color: var(--gold); }
+  .wf-name {
+    font-family: var(--mono); font-size: 12px; font-weight: 600;
+    color: var(--hud); white-space: nowrap;
+    transition: color 0.2s;
+  }
+  .wf-desc { font-size: 14px; color: var(--ink-dim); }
+
+  /* tabbed agents */
+  .tier-tag {
+    display: inline-block; padding: 2px 8px;
+    font-family: var(--mono); font-size: 9px; letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 12px;
+  }
+  .tier-tag.core { background: var(--hud); color: var(--bg-0); }
+  .tier-tag.agent { background: var(--gold); color: var(--bg-0); }
+
+  /* ============ SCREENSHOTS / VIEWPORTS ============ */
+  .viewport {
+    margin: 20px 0;
+    padding: 6px;
+  }
+  .viewport-frame {
+    background: var(--bg-0);
+    border: 1px solid var(--line);
+    padding: 12px;
+    position: relative;
+  }
+  .viewport-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 12px; margin-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 10px;
+    color: var(--ink-faint); letter-spacing: 1.5px; text-transform: uppercase;
+  }
+  .viewport-header .dots { display: flex; gap: 4px; }
+  .viewport-header .dots span {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--ink-faint);
+  }
+  .viewport-header .dots span:nth-child(1) { background: var(--red); }
+  .viewport-header .dots span:nth-child(2) { background: var(--gold); }
+  .viewport-header .dots span:nth-child(3) { background: var(--green); }
+  .viewport-img {
+    width: 100%; min-height: 200px;
+    background:
+      linear-gradient(135deg, rgba(0,212,255,0.05) 0%, rgba(251,191,36,0.03) 100%),
+      var(--bg-1);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px;
+    font-family: var(--mono); color: var(--ink-faint); font-size: 11px;
+    letter-spacing: 2px; text-transform: uppercase;
+    overflow: hidden;
+  }
+  .viewport-img img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .viewport-img .icon-big {
+    font-size: 36px; color: var(--hud); opacity: 0.5;
+    text-shadow: 0 0 16px var(--hud-glow);
+  }
+  .viewport-caption {
+    font-size: 14px; color: var(--ink-dim); margin-top: 12px;
+    padding: 12px 0; line-height: 1.6;
+  }
+
+  /* ============ CODE BLOCKS ============ */
+  pre {
+    background: var(--bg-0);
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--hud);
+    padding: 16px 20px; margin: 16px 0 24px;
+    font-family: var(--mono); font-size: 13px;
+    color: var(--ink); overflow-x: auto;
+    line-height: 1.7;
+  }
+  pre .cmd { color: var(--hud); }
+  pre .comment { color: var(--ink-faint); font-style: italic; }
+  pre .flag { color: var(--gold); }
+  pre .str { color: var(--green); }
+
+  code.inline {
+    font-family: var(--mono); font-size: 13px;
+    background: rgba(0, 212, 255, 0.08);
+    color: var(--hud);
+    padding: 2px 6px;
+    border: 1px solid rgba(0, 212, 255, 0.15);
+  }
+
+  /* ============ QUICKSTART STEPS ============ */
+  .steps { counter-reset: step; margin: 24px 0; }
+  .step {
+    counter-increment: step;
+    display: grid; grid-template-columns: 60px 1fr;
+    gap: 20px; padding: 20px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .step:last-child { border-bottom: none; }
+  .step::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--display); font-size: 24px; font-weight: 700;
+    color: var(--hud); line-height: 1;
+    text-shadow: 0 0 12px var(--hud-glow);
+  }
+  .step-content { flex: 1; }
+  .step-title {
+    font-family: var(--display); font-size: 14px;
+    color: var(--ink); letter-spacing: 1.5px;
+    margin-bottom: 8px; text-transform: uppercase;
+  }
+  .step-body { font-size: 14px; color: var(--ink-dim); line-height: 1.7; }
+
+  /* ============ MODELS ============ */
+  .model-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px; margin: 20px 0;
+  }
+  .model-chip {
+    padding: 14px 18px;
+    background: rgba(10, 15, 31, 0.6);
+    border: 1px solid var(--line);
+    font-family: var(--mono); font-size: 13px;
+    color: var(--ink); position: relative;
+    transition: all 0.2s;
+  }
+  .model-chip::before {
+    content: '◉'; color: var(--green); margin-right: 8px;
+    text-shadow: 0 0 6px var(--green);
+  }
+  .model-chip:hover {
+    border-color: var(--hud);
+    background: rgba(0, 212, 255, 0.05);
+    transform: translateY(-2px);
+  }
+
+  /* ============ CONCLUSION ============ */
+  .conclusion {
+    padding: 36px 40px;
+    margin: 32px 0;
+    background: linear-gradient(135deg, rgba(0,212,255,0.03) 0%, rgba(251,191,36,0.02) 100%);
+  }
+  .conclusion p { font-size: 17px; line-height: 1.8; }
+
+  /* ============ DISCLAIMER ============ */
+  .disclaimer {
+    padding: 20px 24px;
+    background: rgba(239, 68, 68, 0.05);
+    border-left: 3px solid var(--red);
+    margin: 24px 0;
+    font-family: var(--body);
+  }
+  .disclaimer .label {
+    font-family: var(--mono); font-size: 10px; color: var(--red);
+    letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .disclaimer p { font-size: 14px; color: var(--ink-dim); margin: 0; }
+
+  /* ============ FOOTER ============ */
+  footer {
+    margin-top: 64px; padding: 40px 32px;
+    text-align: center; position: relative;
+  }
+  footer .copyright {
+    font-family: var(--display); font-size: 16px; color: var(--ink);
+    letter-spacing: 4px; margin-bottom: 12px;
+  }
+  footer .tag {
+    font-family: var(--mono); font-size: 11px; color: var(--ink-faint);
+    letter-spacing: 2px; text-transform: uppercase;
+  }
+  footer .stark {
+    font-family: var(--display); font-size: 10px; color: var(--gold);
+    letter-spacing: 3px; margin-top: 16px; text-transform: uppercase;
+  }
+
+  /* responsive */
+  @media (max-width: 720px) {
+    h1.jarvis { font-size: 44px; letter-spacing: 6px; }
+    h2 { font-size: 26px; }
+    .hero-sub { font-size: 18px; }
+    .bot-grid { grid-template-columns: 1fr; }
+    .step { grid-template-columns: 40px 1fr; gap: 14px; }
+    .step::before { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ============== HERO ============== -->
+  <section class="hero hud-card">
+    <div class="hud-card-inner">
+
+    <div class="hero-status">
+      <span><span class="pulse green"></span>SYSTEM ONLINE</span>
+      <span><span class="pulse"></span>LOCAL HOST</span>
+      <span><span class="pulse gold"></span>ENCRYPTED</span>
+    </div>
+
+    <div class="reticle">
+      <svg viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="glow"><feGaussianBlur stdDeviation="2"/></filter>
+        </defs>
+        <!-- outer rotating ring -->
+        <g class="rot" opacity="0.6">
+          <circle cx="70" cy="70" r="62" fill="none" stroke="#00d4ff" stroke-width="0.8" stroke-dasharray="2 4"/>
+          <circle cx="70" cy="8" r="2" fill="#00d4ff"/>
+          <circle cx="70" cy="132" r="2" fill="#00d4ff"/>
+        </g>
+        <!-- middle reverse ring -->
+        <g class="rot-r" opacity="0.5">
+          <circle cx="70" cy="70" r="50" fill="none" stroke="#00d4ff" stroke-width="0.6" stroke-dasharray="8 3"/>
+        </g>
+        <!-- static inner -->
+        <circle cx="70" cy="70" r="38" fill="none" stroke="#00d4ff" stroke-width="1" opacity="0.8"/>
+        <circle cx="70" cy="70" r="30" fill="rgba(0,212,255,0.08)" stroke="#00d4ff" stroke-width="0.5"/>
+        <!-- crosshairs -->
+        <line x1="70" y1="20" x2="70" y2="40" stroke="#00d4ff" stroke-width="1"/>
+        <line x1="70" y1="100" x2="70" y2="120" stroke="#00d4ff" stroke-width="1"/>
+        <line x1="20" y1="70" x2="40" y2="70" stroke="#00d4ff" stroke-width="1"/>
+        <line x1="100" y1="70" x2="120" y2="70" stroke="#00d4ff" stroke-width="1"/>
+        <!-- J letter center -->
+        <text x="70" y="84" text-anchor="middle" fill="#fbbf24" font-family="Orbitron" font-size="32" font-weight="900" filter="url(#glow)">J</text>
+        <!-- corner markers -->
+        <g stroke="#fbbf24" stroke-width="1.5" fill="none">
+          <path d="M5 25 L5 5 L25 5"/>
+          <path d="M115 5 L135 5 L135 25"/>
+          <path d="M135 115 L135 135 L115 135"/>
+          <path d="M25 135 L5 135 L5 115"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="jarvis-expand">
+      <b>J</b>UST <b>A</b> <b>R</b>ATHER <b>V</b>ERY <b>I</b>NTELLIGENT <b>S</b>YSTEM
+    </div>
+    <h1 class="jarvis">JARVIS</h1>
+    <p class="hero-sub">
+      A locally hosted AI interface to a <strong>personal finance microservice toolset</strong>. Privacy first. Your data stays home.
+    </p>
+
+    <div class="hero-badges">
+      <span class="hud-badge">v1.0</span>
+      <span class="hud-badge green">100% LOCAL</span>
+      <span class="hud-badge gold">N8N + OLLAMA + POSTGRES</span>
+      <span class="hud-badge">MIT</span>
+    </div>
+
+    </div>
+  </section>
+
+  <!-- ============== ARCHITECTURE & SECURITY ============== -->
+  <section>
+    <div class="section-label">// 01 // CORE DOCTRINE</div>
+
+    <div class="security-card hud-card">
+      <div class="hud-card-inner">
+        <div class="lock">⌬</div>
+        <h2>Security First<br/><span>Local First Design</span></h2>
+        <p>The core principle behind this project is <strong>absolute data privacy</strong>. All components, including the N8N instance, PostgreSQL database, and lightweight AI models (via Ollama), are hosted entirely locally.</p>
+        <p>This architecture ensures that sensitive financial data and API keys (such as those used for Plaid) <em>never leave your personal network</em>, eliminating the risks associated with third-party cloud processing.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== BOT INTEGRATION ============== -->
+  <section>
+    <div class="section-label">// 02 // INTERFACE LAYER</div>
+    <h2>Bot <span>Integration</span></h2>
+    <p>Jarvis is built to be accessible on the go. Through its webhook driven N8N workflows, it easily interfaces with messaging platforms.</p>
+
+    <div class="bot-grid">
+      <div class="bot-card hud-card">
+        <div class="hud-card-inner">
+          <div class="icon">✈</div>
+          <div class="name">TELEGRAM</div>
+          <div class="desc">Interact with your finance AI via a dedicated private bot. Encrypted channel, instant response.</div>
+        </div>
+      </div>
+      <div class="bot-card hud-card">
+        <div class="hud-card-inner">
+          <div class="icon">⌨</div>
+          <div class="name">iMESSAGE</div>
+          <div class="desc">Run commands through iMessage via an intermediate automation running on a local iMac.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== WORKFLOWS ============== -->
+  <section>
+    <div class="section-label">// 03 // MICROSERVICE REGISTRY</div>
+    <h2>Workflows <span>Overview</span></h2>
+
+    <h3 style="margin-top: 12px;"><span class="tier-tag core">TIER 1</span> Core Workflows</h3>
+    <p>Foundational workflows that manage database interactions, sync with financial institutions (Plaid), and compute primary financial metrics.</p>
+
+    <div class="workflow-grid">
+      <div class="workflow-item">
+        <div class="wf-name">Core_Get_Net_Worth</div>
+        <div class="wf-desc">Calculates total net worth by intelligently grouping assets vs liabilities from the local database.</div>
+      </div>
+      <div class="workflow-item">
+        <div class="wf-name">Core_Get_Account_State</div>
+        <div class="wf-desc">Retrieves current balances and statuses of all synced accounts.</div>
+      </div>
+      <div class="workflow-item">
+        <div class="wf-name">Core_Get_Active_Subscriptions</div>
+        <div class="wf-desc">Scans recurring transactions to list all active subscriptions.</div>
+      </div>
+      <div class="workflow-item">
+        <div class="wf-name">Core_Income_Average</div>
+        <div class="wf-desc">Computes the rolling average of income over recent months.</div>
+      </div>
+      <div class="workflow-item">
+        <div class="wf-name">Core_Interest_Accrual_Estimator</div>
+        <div class="wf-desc">Estimates the interest accruing on debt and investments over time.</div>
+      </div>
+      <div class="workflow-item">
+        <div class="wf-name">Core_Upcoming_Bills_Predictor</div>
+        <div class="wf-desc">Analyzes past transaction patterns to predict impending bills.</div>
+      </div>
+      <div class="workflow-item">
+        <div class="wf-name">Core_Credit_Utilization</div>
+        <div class="wf-desc">Calculates the ratio of credit card balances to total limits.</div>
+      </div>
+    </div>
+
+    <h3><span class="tier-tag agent">TIER 2</span> Agent Workflows</h3>
+    <p>AI driven conversational workflows designed to respond to specific user queries and provide actionable financial advice.</p>
+
+    <div class="workflow-grid">
+      <div class="workflow-item" style="border-left-color: var(--gold);">
+        <div class="wf-name" style="color: var(--gold);">Agent_Affordability_Checker</div>
+        <div class="wf-desc">Assesses whether you can afford a specific purchase without compromising your financial goals.</div>
+      </div>
+      <div class="workflow-item" style="border-left-color: var(--gold);">
+        <div class="wf-name" style="color: var(--gold);">Agent_Debt_Accelerator</div>
+        <div class="wf-desc">Provides a strategy to pay down existing debt faster using your current financial state.</div>
+      </div>
+      <div class="workflow-item" style="border-left-color: var(--gold);">
+        <div class="wf-name" style="color: var(--gold);">Agent_Safe_To_Spend</div>
+        <div class="wf-desc">Calculates a safe to spend amount for the remainder of the month or week.</div>
+      </div>
+      <div class="workflow-item" style="border-left-color: var(--gold);">
+        <div class="wf-name" style="color: var(--gold);">Agent_Vibe_Check</div>
+        <div class="wf-desc">A conversational check in on overall financial health and spending patterns.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== SCREENSHOTS ============== -->
+  <section>
+    <div class="section-label">// 04 // VISUAL TELEMETRY</div>
+    <h2>Screen<span>shots</span></h2>
+
+    <div class="viewport hud-card">
+      <div class="hud-card-inner">
+      <div class="viewport-frame">
+        <div class="viewport-header">
+          <span>VIEWPORT 01 // MAIN_N8N_WORKFLOW</span>
+          <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+        <div class="viewport-img" style="padding: 0;">
+          <img src="images/main-workflow.png" alt="Main Workflow" />
+        </div>
+      </div>
+      <div class="viewport-caption">
+        The main microservice architecture. The AI Agent node within N8N presents microservices as tools for the local LLM to use as needed. Equipped with a system message detailing tools, expected input, and standardized output.
+      </div>
+      </div>
+    </div>
+
+    <div class="viewport hud-card">
+      <div class="hud-card-inner">
+      <div class="viewport-frame">
+        <div class="viewport-header">
+          <span>VIEWPORT 02 // CORE_MICROSERVICE</span>
+          <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+        <div class="viewport-img" style="padding: 0;">
+          <img src="images/sub-workflow-example.png" alt="Core Microservice" />
+        </div>
+      </div>
+      <div class="viewport-caption">
+        Example of a core sub workflow structure. Intentionally simple logic to compensate for small model inconsistencies and hallucinations. Outputs both simplified raw data and AI parsable data for the main LLM.
+      </div>
+      </div>
+    </div>
+
+    <div class="viewport hud-card">
+      <div class="hud-card-inner">
+      <div class="viewport-frame">
+        <div class="viewport-header">
+          <span>VIEWPORT 03 // AGENT_MICROSERVICE</span>
+          <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+        <div class="viewport-img" style="padding: 0;">
+          <img src="images/agent-level-sub-workflow.png" alt="Agent Microservice" />
+        </div>
+      </div>
+      <div class="viewport-caption">
+        The Agent layer utilizes core microservices to offer more complex services. The Affordability Agent chains accounts, interest accrual, and upcoming bills to determine purchase viability.
+      </div>
+      </div>
+    </div>
+
+    <div class="viewport hud-card">
+      <div class="hud-card-inner">
+      <div class="viewport-frame">
+        <div class="viewport-header">
+          <span>VIEWPORT 04 // DATABASE_POPULATION</span>
+          <div class="dots"><span></span><span></span><span></span></div>
+        </div>
+        <div class="viewport-img" style="padding: 0;">
+          <img src="images/financial-database-population.png" alt="Financial Data Population" />
+        </div>
+      </div>
+      <div class="viewport-caption">
+        The financial data population microservice. Operates on a fixed cron schedule and can be triggered on demand by other microservices needing strictly up to date Plaid data.
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== QUICKSTART ============== -->
+  <section>
+    <div class="section-label">// 05 // INITIALIZATION SEQUENCE</div>
+    <h2>Quick<span>start</span></h2>
+
+    <h3>Prerequisites</h3>
+    <div class="workflow-grid">
+      <div class="workflow-item"><div class="wf-name">DOCKER</div><div class="wf-desc">Docker & Docker Compose installed</div></div>
+      <div class="workflow-item"><div class="wf-name">PLAID</div><div class="wf-desc">Plaid Developer Account (for API keys)</div></div>
+      <div class="workflow-item"><div class="wf-name">NODE.JS</div><div class="wf-desc">Node.js for the quickstart frontend if testing</div></div>
+    </div>
+
+    <h3>Setup</h3>
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-content">
+          <div class="step-title">Clone the repository</div>
+          <div class="step-body">Get the codebase onto your local machine.</div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-content">
+          <div class="step-title">Configure environment variables</div>
+          <div class="step-body">Rename <code class="inline">.env-example</code> to <code class="inline">.env</code> in the root directory and fill in your secure credentials.</div>
+<pre><span class="cmd">cp</span> .env-example .env
+<span class="comment"># Edit .env with your Plaid keys and Postgres credentials</span></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-content">
+          <div class="step-title">Start the microservices</div>
+          <div class="step-body">Use Docker Compose to spin up the PostgreSQL database and N8N workflow engine.</div>
+<pre><span class="cmd">docker-compose</span> up <span class="flag">-d</span></pre>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-content">
+          <div class="step-title">Import workflows</div>
+          <div class="step-body">Navigate to the N8N instance at <code class="inline">http://localhost:5678</code> and import the JSON files from <code class="inline">n8n-workflows/Jarvis_Workflows/</code>.</div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-content">
+          <div class="step-title">Tiny quickstart <span style="color: var(--ink-faint); font-size: 11px; font-weight: 400;">(optional)</span></div>
+          <div class="step-body">To test Plaid Link easily, navigate to <code class="inline">tiny-quickstart/</code>, set up the <code class="inline">.env</code> file, and run the React frontend.</div>
+<pre><span class="cmd">cd</span> tiny-quickstart
+<span class="cmd">cp</span> .env-example .env
+<span class="cmd">npm</span> install
+<span class="cmd">npm</span> run start</pre>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============== MODEL PERFORMANCE ============== -->
+  <section>
+    <div class="section-label">// 06 // BENCHMARK REGISTRY</div>
+    <h2>Model <span>Performance</span></h2>
+    <p>This final version of the project works incredibly well even with extremely limited open source models. The models tested and used:</p>
+
+    <div class="model-grid">
+      <div class="model-chip">qwen2.5:14b</div>
+      <div class="model-chip">mistral-nemo:latest</div>
+      <div class="model-chip">mistral-small3.1:24b</div>
+      <div class="model-chip">qwen3.6:27b-q4_K_M</div>
+      <div class="model-chip">gemma2:27b</div>
+      <div class="model-chip">llama3.1:latest</div>
+      <div class="model-chip">gemma3n:e2b</div>
+    </div>
+
+    <p>The only speed restriction encountered was Ollama configured to hibernate after inactivity, which caused a delay on the first interaction. This can be disabled.</p>
+  </section>
+
+  <!-- ============== CONCLUSION ============== -->
+  <section>
+    <div class="section-label">// 07 // FIELD NOTES</div>
+    <h2>Con<span>clusions</span></h2>
+
+    <div class="conclusion hud-card">
+      <div class="hud-card-inner" style="padding: 8px;">
+        <p>This exploration into local LLMs has taught me a lot about the capabilities of lightweight models. There was a time during the beginning of this project where I thought lightweight models would not provide the necessary capabilities. Through rigorous testing and experimentation with context windows, I noticed that what I needed the models to do did not necessarily require the weight of the computations to rest on the models themselves.</p>
+        <p>With smaller context windows, it became clear that <em>instead of treating the LLM as a monolithic hyperfast query engine, I should be treating it as an incredibly efficient button presser and simple data aggregator</em>.</p>
+        <p>Additionally, I cannot understate how beneficial an architecture like this is for privacy. As cloud based AI has become more widely used, there is concern about the ever growing list of unknown vulnerabilities and new attacks that target unequipped AI users. While many cloud based AI providers have taken significant steps in ensuring the privacy of their users, I find it <strong>comforting knowing that with some work, local models can also provide a great benefit in smaller use cases</strong>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============== DISCLAIMER ============== -->
+  <section>
+    <div class="disclaimer">
+      <div class="label">⚠ Disclaimer</div>
+      <p>This project is intended for personal use and educational purposes. Always verify AI generated financial advice against your actual financial records.</p>
+    </div>
+  </section>
+
+  <!-- ============== FOOTER ============== -->
+  <footer class="hud-card">
+    <div class="hud-card-inner" style="padding: 20px;">
+      <div class="copyright">J.A.R.V.I.S</div>
+      <div class="tag">Just a rather very intelligent system • Built for privacy • Powered locally</div>
+      <div class="stark">◈ Stark Industries inspired ◈ Made with open source ◈</div>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>
